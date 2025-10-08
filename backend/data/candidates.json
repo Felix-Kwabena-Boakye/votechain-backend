@@ -4,7 +4,7 @@
     "name": "Kofi Boakye",
     "position": "President",
     "photo": "",
-    "votes": 2
+    "votes": 3
   },
   {
     "id": 2,
@@ -25,14 +25,14 @@
     "name": "Daniel Robert",
     "position": "Vice President",
     "photo": "",
-    "votes": 1
+    "votes": 2
   },
   {
     "id": 5,
     "name": "James Boateng",
     "position": "Secretary",
     "photo": "",
-    "votes": 0
+    "votes": 1
   },
   {
     "id": 6,
@@ -53,7 +53,7 @@
     "name": "Yaa Boabeng",
     "position": "Organizer",
     "photo": "",
-    "votes": 3
+    "votes": 4
   },
   {
     "id": 9,
@@ -67,7 +67,7 @@
     "name": "Daisy",
     "position": "Women Commissioner",
     "photo": "",
-    "votes": 2
+    "votes": 3
   },
   {
     "id": 11,
@@ -81,7 +81,7 @@
     "name": "Yaw Appiah",
     "position": "Financial Officer",
     "photo": "",
-    "votes": 1
+    "votes": 2
   },
   {
     "id": 13,
@@ -95,7 +95,7 @@
     "name": "Ama Kumah",
     "position": "Public Relations Officer",
     "photo": "",
-    "votes": 1
+    "votes": 2
   },
   {
     "id": 15,
@@ -109,6 +109,6 @@
     "name": "James",
     "position": "Project Officer",
     "photo": "",
-    "votes": 1
+    "votes": 2
   }
 ]
