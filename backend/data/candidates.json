@@ -1,1 +1,114 @@
-[]
+[
+  {
+    "id": 1,
+    "name": "Kofi Boakye",
+    "position": "President",
+    "photo": "",
+    "votes": 2
+  },
+  {
+    "id": 2,
+    "name": "Ama Danso",
+    "position": "President",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 3,
+    "name": "Joe Robert",
+    "position": "Vice President",
+    "photo": "",
+    "votes": 2
+  },
+  {
+    "id": 4,
+    "name": "Daniel Robert",
+    "position": "Vice President",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 5,
+    "name": "James Boateng",
+    "position": "Secretary",
+    "photo": "",
+    "votes": 0
+  },
+  {
+    "id": 6,
+    "name": "Alice Brown",
+    "position": "Secretary",
+    "photo": "",
+    "votes": 3
+  },
+  {
+    "id": 7,
+    "name": "Yaw Ansah",
+    "position": "Organizer",
+    "photo": "",
+    "votes": 0
+  },
+  {
+    "id": 8,
+    "name": "Yaa Boabeng",
+    "position": "Organizer",
+    "photo": "",
+    "votes": 3
+  },
+  {
+    "id": 9,
+    "name": "Daniella",
+    "position": "Women Commissioner",
+    "photo": "",
+    "votes": 0
+  },
+  {
+    "id": 10,
+    "name": "Daisy",
+    "position": "Women Commissioner",
+    "photo": "",
+    "votes": 2
+  },
+  {
+    "id": 11,
+    "name": "Kofi Osei",
+    "position": "Financial Officer",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 12,
+    "name": "Yaw Appiah",
+    "position": "Financial Officer",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 13,
+    "name": "Yaa Bonsu",
+    "position": "Public Relations Officer",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 14,
+    "name": "Ama Kumah",
+    "position": "Public Relations Officer",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 15,
+    "name": "Robert",
+    "position": "Project Officer",
+    "photo": "",
+    "votes": 1
+  },
+  {
+    "id": 16,
+    "name": "James",
+    "position": "Project Officer",
+    "photo": "",
+    "votes": 1
+  }
+]

@@ -1,85 +1,98 @@
-import React, { useState } from 'react';
-import AddStudent from './AddStudent';
-import AddCandidate from './AddCandidate';
-import VoteResults from './VoteResults';
-import Login from './Login';
+import React, { useState } from "react";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  Link,
+} from "react-router-dom";
+
+// Admin side
+import AdminDashboard from "./admin/AdminDashboard";
+import Login from "./Login";
+
+// Student side
+import StudentLogin from "./student/StudentLogin";
+import StudentDashboard from "./student/StudentDashboard";
 
 /* ============================
-   DASHBOARD WITH TABS
+   HOME / LANDING PAGE
    ============================ */
-function Dashboard({ onLogout }) {
-  const [tab, setTab] = useState('home');
-
+function Home() {
   return (
-    <div className="min-h-screen bg-gray-100 p-6 font-sans">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-        <button
-          onClick={() => {
-            localStorage.removeItem('token');
-            onLogout();
-          }}
-          className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+    <div className="h-screen flex flex-col items-center justify-center bg-gray-100">
+      <h1 className="text-3xl font-bold mb-6">Welcome to VoteChain</h1>
+      <p className="mb-6 text-gray-700">Choose your portal to continue</p>
+      <div className="flex gap-6">
+        <Link
+          to="/admin"
+          className="px-6 py-3 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700"
         >
-          Logout
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-4 mb-6">
-        <button
-          onClick={() => setTab('students')}
-          className={`px-4 py-2 rounded-md ${
-            tab === 'students' ? 'bg-blue-600 text-white' : 'bg-gray-200'
-          }`}
+          Admin Portal
+        </Link>
+        <Link
+          to="/student"
+          className="px-6 py-3 bg-green-600 text-white rounded-lg shadow hover:bg-green-700"
         >
-          Add Student
-        </button>
-        <button
-          onClick={() => setTab('candidates')}
-          className={`px-4 py-2 rounded-md ${
-            tab === 'candidates' ? 'bg-blue-600 text-white' : 'bg-gray-200'
-          }`}
-        >
-          Add Candidate
-        </button>
-        <button
-          onClick={() => setTab('results')}
-          className={`px-4 py-2 rounded-md ${
-            tab === 'results' ? 'bg-blue-600 text-white' : 'bg-gray-200'
-          }`}
-        >
-          Vote Results
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        {tab === 'home' && <p>Welcome, Admin! Select a tab to get started.</p>}
-        {tab === 'students' && <AddStudent />}
-        {tab === 'candidates' && <AddCandidate />}
-        {tab === 'results' && <VoteResults />}
+          Student Portal
+        </Link>
       </div>
     </div>
   );
 }
 
 /* ============================
-   MAIN APP
+   ADMIN WRAPPER
    ============================ */
-export default function App() {
-  const [token, setToken] = useState(localStorage.getItem('token'));
+function AdminWrapper() {
+  const [token, setToken] = useState(localStorage.getItem("token"));
 
   if (!token) {
     return (
       <Login
         onAuthed={(t) => {
-          localStorage.setItem('token', t);
+          localStorage.setItem("token", t);
           setToken(t);
         }}
       />
     );
   }
 
-  return <Dashboard onLogout={() => setToken(null)} />;
+  return <AdminDashboard onLogout={() => setToken(null)} />;
+}
+
+/* ============================
+   STUDENT WRAPPER
+   ============================ */
+function StudentWrapper() {
+  const [student, setStudent] = useState(null);
+
+  if (!student) {
+    return <StudentLogin onLogin={setStudent} />;
+  }
+
+  return <StudentDashboard student={student} />;
+}
+
+/* ============================
+   MAIN APP
+   ============================ */
+export default function App() {
+  return (
+    <Router>
+      <Routes>
+        {/* Landing page */}
+        <Route path="/" element={<Home />} />
+
+        {/* Admin routes */}
+        <Route path="/admin/*" element={<AdminWrapper />} />
+
+        {/* Student routes */}
+        <Route path="/student/*" element={<StudentWrapper />} />
+
+        {/* Fallback for unknown routes */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Router>
+  );
 }

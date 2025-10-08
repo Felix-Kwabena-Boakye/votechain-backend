@@ -40,3 +40,6 @@ cache/
 
 # OS-specific
 Thumbs.db
+
+# Local Netlify folder
+.netlify

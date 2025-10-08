@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-export default function AddStudent() {
-  const [form, setForm] = useState({ indexNumber: "", name: "", phone: "" });
+export default function AddCandidate() {
+  const [form, setForm] = useState({ name: "", position: "", photo: "" });
   const [message, setMessage] = useState("");
 
   const handleChange = (e) => {
@@ -13,7 +13,7 @@ export default function AddStudent() {
     setMessage("");
 
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/students`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/candidates`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -24,11 +24,11 @@ export default function AddStudent() {
 
       if (!res.ok) {
         const errText = await res.text();
-        throw new Error(errText || "Failed to add student");
+        throw new Error(errText || "Failed to add candidate");
       }
 
-      setMessage("✅ Student added successfully!");
-      setForm({ indexNumber: "", name: "", phone: "" });
+      setMessage("✅ Candidate added successfully!");
+      setForm({ name: "", position: "", photo: "" });
     } catch (err) {
       setMessage("❌ " + err.message);
     }
@@ -36,17 +36,8 @@ export default function AddStudent() {
 
   return (
     <div>
-      <h2 className="text-lg font-bold mb-4">Add Student</h2>
+      <h2 className="text-lg font-bold mb-4">Add Candidate</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          type="text"
-          name="indexNumber"
-          placeholder="Index Number"
-          value={form.indexNumber}
-          onChange={handleChange}
-          className="w-full p-2 border rounded"
-          required
-        />
         <input
           type="text"
           name="name"
@@ -58,9 +49,18 @@ export default function AddStudent() {
         />
         <input
           type="text"
-          name="phone"
-          placeholder="Phone (optional)"
-          value={form.phone}
+          name="position"
+          placeholder="Position"
+          value={form.position}
+          onChange={handleChange}
+          className="w-full p-2 border rounded"
+          required
+        />
+        <input
+          type="text"
+          name="photo"
+          placeholder="Photo URL (optional)"
+          value={form.photo}
           onChange={handleChange}
           className="w-full p-2 border rounded"
         />
@@ -68,7 +68,7 @@ export default function AddStudent() {
           type="submit"
           className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
         >
-          Add Student
+          Add Candidate
         </button>
       </form>
       {message && <p className="mt-3">{message}</p>}

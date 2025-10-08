@@ -10,5 +10,28 @@
     "name": "John Mensah",
     "phone": "0551458840",
     "otp": "123456"
+  },
+  {
+    "indexNumber": "0122386B",
+    "name": "Kwesi James",
+    "phone": "0551458840",
+    "otp": "123456"
+  },
+  {
+    "indexNumber": "1234567890",
+    "name": "Bob Asare",
+    "phone": "0987654321",
+    "otp": "151509"
+  },
+  {
+    "indexNumber": "1234567890",
+    "name": "Bob Asare",
+    "phone": "0987654321",
+    "otp": "151509"
+  },
+  {
+    "indexNumber": "S002",
+    "name": "Ron Coffie",
+    "phone": "1234567123"
   }
 ]

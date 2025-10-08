@@ -19,16 +19,18 @@ app.use(cors());
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// === File Paths ===
 const DATA_DIR = path.join(__dirname, 'data');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 const STUDENTS_FILE = path.join(DATA_DIR, 'students.json');
 const CANDIDATES_FILE = path.join(DATA_DIR, 'candidates.json');
+const VOTES_FILE = path.join(DATA_DIR, 'votes.json');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const DEFAULT_ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const DEFAULT_ADMIN_PASS = process.env.ADMIN_PASS || 'admin';
 
-// Ensure data files exist
+// === Ensure Data Files Exist ===
 function ensureFile(file, initialContent) {
   if (!fs.existsSync(file)) {
     fs.writeFileSync(file, JSON.stringify(initialContent, null, 2));
@@ -37,19 +39,22 @@ function ensureFile(file, initialContent) {
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 ensureFile(STUDENTS_FILE, []);
 ensureFile(CANDIDATES_FILE, []);
+ensureFile(VOTES_FILE, []);
+ensureFile(ADMIN_FILE, null);
 
-// Initialize admin store: if not present, create with default (force change on first login)
+// === Initialize Admin ===
 if (!fs.existsSync(ADMIN_FILE)) {
   const salt = bcrypt.genSaltSync(10);
   const hash = bcrypt.hashSync(DEFAULT_ADMIN_PASS, salt);
   const admin = {
     username: DEFAULT_ADMIN_USER,
     passwordHash: hash,
-    mustChangePassword: true
+    mustChangePassword: false
   };
   fs.writeFileSync(ADMIN_FILE, JSON.stringify(admin, null, 2));
 }
 
+// === Utility Functions ===
 function readJSON(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -57,110 +62,149 @@ function writeJSON(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2));
 }
 
-// Multer for images
+// === Multer Setup ===
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) { cb(null, path.join(__dirname, 'uploads')); },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname);
-    cb(null, uuidv4() + ext);
-  }
+  destination: (_, __, cb) => cb(null, path.join(__dirname, 'uploads')),
+  filename: (_, file, cb) => cb(null, uuidv4() + path.extname(file.originalname))
 });
 const upload = multer({ storage });
 
-// Auth middleware
+// === Auth Middleware ===
 function auth(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
+
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.user = payload;
+    req.user = jwt.verify(token, JWT_SECRET);
     next();
-  } catch (e) {
+  } catch (err) {
+    console.error("❌ Token verification failed:", err.message);
     return res.status(401).json({ error: 'Invalid token' });
   }
 }
 
-// ========== ROUTES ==========
+// === Routes ===
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
+// Health Check
+app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
 
-// Admin login
+// Admin Login
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body || {};
   const admin = readJSON(ADMIN_FILE);
   if (username !== admin.username) return res.status(401).json({ error: 'Invalid credentials' });
-  const ok = bcrypt.compareSync(password, admin.passwordHash);
-  if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+
+  const valid = bcrypt.compareSync(password, admin.passwordHash);
+  if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+
   const token = jwt.sign({ role: 'admin', username }, JWT_SECRET, { expiresIn: '2h' });
-  return res.json({ token, mustChangePassword: !!admin.mustChangePassword });
+  res.json({ token, mustChangePassword: !!admin.mustChangePassword });
 });
 
-// Change admin password
+// Change Admin Password
 app.post('/api/admin/change-password', auth, (req, res) => {
   const { oldPassword, newPassword } = req.body || {};
   if (!newPassword || newPassword.length < 8) {
     return res.status(400).json({ error: 'New password must be at least 8 characters' });
   }
+
   const admin = readJSON(ADMIN_FILE);
-  const ok = bcrypt.compareSync(oldPassword, admin.passwordHash);
-  if (!ok) return res.status(401).json({ error: 'Old password incorrect' });
+  const valid = bcrypt.compareSync(oldPassword, admin.passwordHash);
+  if (!valid) return res.status(401).json({ error: 'Old password incorrect' });
 
   const salt = bcrypt.genSaltSync(10);
   admin.passwordHash = bcrypt.hashSync(newPassword, salt);
   admin.mustChangePassword = false;
   writeJSON(ADMIN_FILE, admin);
-  return res.json({ success: true });
-});
-
-// Students
-app.post('/api/students', auth, (req, res) => {
-  const { indexNumber, name, phone } = req.body || {};
-  if (!indexNumber || !name) return res.status(400).json({ error: 'indexNumber and name required' });
-  const list = readJSON(STUDENTS_FILE);
-  if (list.find(s => s.indexNumber === indexNumber)) {
-    return res.status(409).json({ error: 'Student already exists' });
-  }
-  list.push({ indexNumber, name, phone, otp: '123456' }); // dev-mode OTP
-  writeJSON(STUDENTS_FILE, list);
   res.json({ success: true });
 });
 
-// Candidates
+// Add Student
+app.post('/api/students', auth, (req, res) => {
+  const { indexNumber = '', name = '', phone = '' } = req.body || {};
+
+  const trimmedIndex = indexNumber.trim();
+  const trimmedName = name.trim();
+
+  if (!trimmedIndex || !trimmedName) {
+    return res.status(400).json({ error: 'indexNumber and name are required' });
+  }
+
+  const students = readJSON(STUDENTS_FILE);
+  const exists = students.some(s => s.indexNumber.trim() === trimmedIndex);
+
+  if (exists) {
+    return res.status(409).json({ error: `Student with ID ${trimmedIndex} already exists` });
+  }
+
+  const newStudent = {
+    indexNumber: trimmedIndex,
+    name: trimmedName,
+    phone: phone.trim()
+  };
+
+  students.push(newStudent);
+  writeJSON(STUDENTS_FILE, students);
+
+  res.json({ success: true, student: newStudent });
+});
+
+// Add Candidate
 app.post('/api/candidates', auth, upload.single('photo'), (req, res) => {
   const { name, position } = req.body || {};
   const photo = req.file ? `/uploads/${req.file.filename}` : '';
   if (!name || !position) return res.status(400).json({ error: 'name and position required' });
-  const list = readJSON(CANDIDATES_FILE);
-  const id = list.length ? (Math.max(...list.map(c => c.id)) + 1) : 1;
+
+  const candidates = readJSON(CANDIDATES_FILE);
+  const id = candidates.length ? Math.max(...candidates.map(c => c.id)) + 1 : 1;
   const candidate = { id, name, position, photo, votes: 0 };
-  list.push(candidate);
-  writeJSON(CANDIDATES_FILE, list);
+  candidates.push(candidate);
+  writeJSON(CANDIDATES_FILE, candidates);
   res.json({ success: true, candidate });
 });
 
-// Cast vote (off-chain demo version)
+// Get All Candidates (Public)
+app.get('/api/candidates', (_, res) => {
+  const candidates = readJSON(CANDIDATES_FILE);
+  res.json(candidates);
+});
+
+// Cast Vote
 app.post('/api/vote', (req, res) => {
-  const { indexNumber, otp, candidateId } = req.body || {};
-  if (!indexNumber || !otp || !candidateId) return res.status(400).json({ error: 'Missing fields' });
+  const { indexNumber, candidateId } = req.body || {};
+  if (!indexNumber || !candidateId) return res.status(400).json({ error: 'Missing fields' });
+
   const students = readJSON(STUDENTS_FILE);
   const student = students.find(s => s.indexNumber === indexNumber);
-  if (!student || student.otp !== otp) return res.status(401).json({ error: 'Invalid OTP' });
+  if (!student) return res.status(401).json({ error: 'Student not found' });
+
   const candidates = readJSON(CANDIDATES_FILE);
-  const cand = candidates.find(c => c.id === Number(candidateId));
-  if (!cand) return res.status(404).json({ error: 'Candidate not found' });
-  cand.votes += 1;
+  const candidate = candidates.find(c => c.id === Number(candidateId));
+  if (!candidate) return res.status(404).json({ error: 'Candidate not found' });
+
+  const votes = readJSON(VOTES_FILE);
+  const alreadyVoted = votes.find(v => v.indexNumber === indexNumber && v.position === candidate.position);
+  if (alreadyVoted) return res.status(409).json({ error: 'Already voted for this position' });
+
+  candidate.votes += 1;
   writeJSON(CANDIDATES_FILE, candidates);
+
+  votes.push({
+    indexNumber,
+    candidateId,
+    position: candidate.position,
+    timestamp: new Date().toISOString()
+  });
+  writeJSON(VOTES_FILE, votes);
+
   res.json({ success: true });
 });
 
-// Votes results grouped by position
-app.get('/api/admin/votes-results', auth, (req, res) => {
+// Get Vote Results (Admin)
+app.get('/api/admin/votes-results', auth, (_, res) => {
   const candidates = readJSON(CANDIDATES_FILE);
   const grouped = {};
+
   for (const c of candidates) {
     if (!grouped[c.position]) grouped[c.position] = [];
     grouped[c.position].push({
@@ -171,12 +215,14 @@ app.get('/api/admin/votes-results', auth, (req, res) => {
       votes: c.votes
     });
   }
-  for (const k of Object.keys(grouped)) {
-    grouped[k].sort((a, b) => b.votes - a.votes);
+
+  for (const position in grouped) {
+    grouped[position].sort((a, b) => b.votes - a.votes);
   }
+
   res.json({ results: grouped });
 });
 
-// ========== START SERVER ==========
+// Start Server
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log('Backend running on port', PORT));
+app.listen(PORT, () => console.log(`✅ Backend running on port ${PORT}`));
